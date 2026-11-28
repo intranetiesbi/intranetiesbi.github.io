@@ -73,7 +73,12 @@ const PARECE_GRUPO = /\d\s*[ºª°]|\b(ESO|BACH|BTO|FPB|CFGM|CFGS)\b/i;
 function partesCasilla(lineas: string[]): Pick<Tramo, 'asignatura' | 'aula' | 'grupos'> {
   const trocear = (ls: string[]) => ls.flatMap((l) => l.split(/\s*[,;]\s*/)).filter(Boolean);
   const i = lineas.findIndex((l, k) => k >= 1 && PARECE_GRUPO.test(l));
-  if (i === 1) return { asignatura: lineas[0], aula: '', grupos: trocear(lineas.slice(1)) };
+  if (i === 1) {
+    // Formato del centro: «MET   CM1» (asignatura y aula en la misma línea) y debajo «1ºFRI CME»
+    const p = lineas[0].split(' ');
+    const conAula = p.length === 2 && /^[A-Z]{1,4}[_-]?\d{1,3}$/i.test(p[1]);
+    return { asignatura: conAula ? p[0] : lineas[0], aula: conAula ? p[1] : '', grupos: trocear(lineas.slice(1)) };
+  }
   if (i >= 2) return { asignatura: lineas.slice(0, i - 1).join(' '), aula: lineas[i - 1], grupos: trocear(lineas.slice(i)) };
   return { asignatura: lineas[0] || '', aula: lineas[1] || '', grupos: trocear(lineas.slice(2)) };
 }
@@ -103,13 +108,15 @@ function anchoAprox(s: string) { return s.length * 4.8; }
 function hora(s: string) { const [h, m] = s.split(':'); return h.padStart(2, '0') + ':' + m; }
 
 /**
- * Casillas de guardia del horario de Séneca: '' si es una clase, 'GUARDIA_RECREO' si es de recreo
+ * Casillas de guardia del horario de Séneca («GUARDIA», «GUARD», o «GR_…» en el recreo): '' si es una clase, 'GUARDIA_RECREO' si es de recreo
  * (lo dice la casilla o la franja dura 35 minutos o menos) y 'GUARDIA' en otro caso.
  */
 export function tipoGuardia(t: Pick<Tramo, 'asignatura' | 'aula' | 'desde' | 'hasta'>): '' | 'GUARDIA' | 'GUARDIA_RECREO' {
   const texto = (t.asignatura + ' ' + t.aula).toUpperCase();
-  if (!/GUARDIA/.test(texto)) return '';
   const min = (h: string) => { const [a, b] = h.split(':').map(Number); return a * 60 + b; };
+  // «GUARDIA», o abreviado como en el centro: «GUARD / GUAR»; «GR_B3» es guardia de recreo
+  const recreoAbreviado = /^GR_/.test(texto) && min(t.hasta) - min(t.desde) <= 35;
+  if (!/GUARD/.test(texto) && !recreoAbreviado) return '';
   return /RECREO/.test(texto) || min(t.hasta) - min(t.desde) <= 35 ? 'GUARDIA_RECREO' : 'GUARDIA';
 }
 
@@ -137,13 +144,16 @@ export function buscarDocente(nombreSeneca: string, profesorado: { email: string
 
 /** "1ºESO A" → "1ESO_A", "2º BACH-B" → "2BACH_B", "1ºFPB PCP" → "1_INF". Lo demás (ciclos, desdobles) se elige a mano. */
 export function grupoAutomatico(texto: string, existentes: string[]): string {
-  const t = normalizarNombre(texto).replace(/º|ª/g, '');
+  const t = normalizarNombre(texto).replace(/º|ª|°/g, '');
   let codigo = '';
   const m = /^(\d)\s*(ESO|BACH|BTO|BACHILLERATO)\s*-?\s*([A-Z])\b/.exec(t);
   if (m) codigo = m[1] + (m[2] === 'ESO' ? 'ESO' : 'BACH') + '_' + m[3];
   // FP Básica de Informática: en Séneca "1ºFPB PCP", en convivencia 1_INF
   const fpb = /^(\d)\s*FPB\b/.exec(t);
   if (fpb) codigo = fpb[1] + '_INF';
+  // Ciclos del centro: en Séneca «1ºFRI CME» (frío) y «2ºCAL CME» (calor)
+  const ciclo = /^(\d)\s*(FRI|CAL)/.exec(t);
+  if (ciclo) codigo = ciclo[1] + (ciclo[2] === 'FRI' ? '_FRIO' : '_CALOR');
   const directo = existentes.find((g) => g.toUpperCase() === t.replace(/\s+/g, '_'));
   if (directo) return directo;
   return existentes.includes(codigo) ? codigo : '';
