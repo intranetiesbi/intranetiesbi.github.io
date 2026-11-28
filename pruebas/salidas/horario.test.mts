@@ -54,6 +54,29 @@ test('casillas sin aula o con la asignatura en dos líneas: el grupo se encuentr
   ]);
 });
 
+test('formato del centro: asignatura y aula en una línea, grupo debajo; GUARD y GR_ son guardias', async () => {
+  const { tipoGuardia } = await import('../../src/nucleo/seneca/horarioSeneca.ts');
+  const t = pagina().filter((x) => x.y < 136);
+  const horas = [['8:30', '9:30'], ['10:30', '11:30'], ['11:30', '12:00']];
+  horas.forEach(([a, b], i) => { t.push({ s: a, x: 34, y: 136 + i * 40 }, { s: b, x: 34, y: 144 + i * 40 }); });
+  const casilla = (col: number, fila: number, lineas: string[][]) =>
+    lineas.forEach((l, k) => l.forEach((s, j) => t.push({ s, x: COL[col] + j * 40, y: 136 + fila * 40 + k * 8 })));
+  casilla(0, 0, [['MET', 'CM1'], ['1°FRI', 'CME']]);
+  casilla(1, 0, [['CONFI', 'CM2'], ['2ºCAL', 'CME']]);
+  casilla(4, 1, [['GUARD'], ['GUAR']]);
+  casilla(0, 2, [['GR_B3'], ['GR_B3']]);
+  casilla(2, 1, [['M55']]);
+  const r = interpretarPagina(t)!;
+  const resumen = r.tramos.map((x) => [x.dia, x.desde, x.asignatura, x.aula, x.grupos.join('+'), tipoGuardia(x)].join('|'));
+  assert.deepEqual(resumen, [
+    '1|08:30|MET|CM1|1°FRI CME|',
+    '2|08:30|CONFI|CM2|2ºCAL CME|',
+    '3|10:30|M55|||',
+    '5|10:30|GUARD|GUAR||GUARDIA',
+    '1|11:30|GR_B3|GR_B3||GUARDIA_RECREO',
+  ]);
+});
+
 test('una página sin "Profesor:" no es un horario', () => {
   assert.equal(interpretarPagina([{ s: 'Otra cosa', x: 10, y: 10 }]), null);
 });
@@ -69,4 +92,7 @@ test('correspondencia de docentes y grupos con la app', () => {
   assert.equal(grupoAutomatico('3ºESO C', grupos), '', 'no existe en la app');
   assert.equal(grupoAutomatico('1ºFPB PCP', grupos), '1_INF', 'FP Básica de Informática');
   assert.equal(grupoAutomatico('2ºFPB PCP', grupos), '', '2_INF no existe en esta lista');
+  assert.equal(grupoAutomatico('1°FRI CME', ['1_FRIO', '2_CALOR']), '1_FRIO', 'ciclo de frío');
+  assert.equal(grupoAutomatico('2ºCAL CME', ['1_FRIO', '2_CALOR']), '2_CALOR', 'ciclo de calor');
+  assert.equal(grupoAutomatico('1°ESO A', grupos), '1ESO_A', 'con el signo de grado');
 });
