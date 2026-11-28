@@ -56,14 +56,26 @@ export function interpretarPagina(textos: Texto[]): PaginaHorario | null {
       const x1 = c + 1 < izquierdas.length ? izquierdas[c + 1].x - 6 : Infinity;
       const lineas = agruparLineas(enFila.filter((t) => t.x >= x0 && t.x < x1));
       if (!lineas.length) continue;
-      tramos.push({
-        dia: izquierdas[c].dia, desde: f.desde, hasta: f.hasta,
-        asignatura: lineas[0] || '', aula: lineas[1] || '',
-        grupos: lineas.slice(2).flatMap((l) => l.split(/\s*[,;]\s*/)).filter(Boolean),
-      });
+      tramos.push({ dia: izquierdas[c].dia, desde: f.desde, hasta: f.hasta, ...partesCasilla(lineas) });
     }
   });
   return { profesor, tramos };
+}
+
+/** Texto que parece un grupo de Séneca: «1ºESO A», «2º BACH-B», «1ºFPB PCP», «1º CFGM …». */
+const PARECE_GRUPO = /\d\s*[ºª°]|\b(ESO|BACH|BTO|FPB|CFGM|CFGS)\b/i;
+
+/**
+ * Casilla: normalmente asignatura, aula y grupo(s) en tres líneas. Pero a veces no hay aula (dos líneas) o la
+ * asignatura ocupa dos líneas: se busca la primera línea, desde la segunda, que parece un grupo; lo de antes es
+ * asignatura (y aula, la línea justo anterior si hay más de una). Si ninguna lo parece, se lee por posición.
+ */
+function partesCasilla(lineas: string[]): Pick<Tramo, 'asignatura' | 'aula' | 'grupos'> {
+  const trocear = (ls: string[]) => ls.flatMap((l) => l.split(/\s*[,;]\s*/)).filter(Boolean);
+  const i = lineas.findIndex((l, k) => k >= 1 && PARECE_GRUPO.test(l));
+  if (i === 1) return { asignatura: lineas[0], aula: '', grupos: trocear(lineas.slice(1)) };
+  if (i >= 2) return { asignatura: lineas.slice(0, i - 1).join(' '), aula: lineas[i - 1], grupos: trocear(lineas.slice(i)) };
+  return { asignatura: lineas[0] || '', aula: lineas[1] || '', grupos: trocear(lineas.slice(2)) };
 }
 
 function textoProfesor(items: Texto[]): string {

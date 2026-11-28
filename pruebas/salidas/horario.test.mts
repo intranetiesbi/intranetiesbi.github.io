@@ -36,6 +36,24 @@ test('lee docente, días, horas y casillas; una casilla sin grupo no tiene grupo
   ]);
 });
 
+test('casillas sin aula o con la asignatura en dos líneas: el grupo se encuentra igual', () => {
+  const t = pagina().filter((x) => x.y < 136);
+  const horas = [['8:30', '9:30'], ['9:30', '10:30'], ['10:30', '11:30']];
+  horas.forEach(([a, b], i) => { t.push({ s: a, x: 34, y: 136 + i * 40 }, { s: b, x: 34, y: 144 + i * 40 }); });
+  const casilla = (col: number, fila: number, lineas: string[]) =>
+    lineas.forEach((s, k) => t.push({ s, x: COL[col], y: 136 + fila * 40 + k * 8 }));
+  casilla(0, 0, ['SIST. INF.', '1º CFGM SMR']);                              // sin aula
+  casilla(1, 1, ['INSTALACIONES', 'FRIGORÍFICAS', 'TALLER 2', '2ºCFGM FRIO']); // asignatura en dos líneas
+  casilla(2, 2, ['REUNIÓN DPTO', 'SALA']);                                   // no es una clase
+  const r = interpretarPagina(t)!;
+  const resumen = r.tramos.map((x) => [x.dia, x.asignatura, x.aula, x.grupos.join('+')].join('|'));
+  assert.deepEqual(resumen, [
+    '1|SIST. INF.||1º CFGM SMR',
+    '2|INSTALACIONES FRIGORÍFICAS|TALLER 2|2ºCFGM FRIO',
+    '3|REUNIÓN DPTO|SALA|',
+  ]);
+});
+
 test('una página sin "Profesor:" no es un horario', () => {
   assert.equal(interpretarPagina([{ s: 'Otra cosa', x: 10, y: 10 }]), null);
 });
