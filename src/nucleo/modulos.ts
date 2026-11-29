@@ -8,10 +8,10 @@ import { ES_ENTORNO_PRUEBAS } from '../config/entorno';
 
 /**
  * Módulos que aún no se usan en el centro se ven en PRODUCCIÓN apagados con «Próximamente» y no se puede entrar.
- * Guardias sigue apagado (decisión de Miguel Ángel, 28/11/2026); Salidas lo activó él el 29/11/2026.
+ * Guardias sigue apagado (decisión de Miguel Ángel, 28/11/2026); Salidas se activó un momento el 29/11/2026 y se volvió a apagar.
  * Para abrir uno en el centro, poner aquí true.
  */
-const SALIDAS_EN_EL_CENTRO = true;
+const SALIDAS_EN_EL_CENTRO = false;
 const GUARDIAS_EN_EL_CENTRO = false;
 
 export type IdModulo = 'convivencia' | 'salidas' | 'guardias' | 'panel';
