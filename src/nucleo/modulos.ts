@@ -7,11 +7,12 @@ import { ShieldCheck, DoorOpen, CalendarClock, Settings2 } from 'lucide-react';
 import { ES_ENTORNO_PRUEBAS } from '../config/entorno';
 
 /**
- * Salidas y Guardias aún no se usan en el centro (decisión de Miguel Ángel, 28/11/2026): en PRODUCCIÓN se ven
- * apagadas con «Próximamente» y no se puede entrar. Para abrirlas en el centro, poner aquí true.
+ * Módulos que aún no se usan en el centro se ven en PRODUCCIÓN apagados con «Próximamente» y no se puede entrar.
+ * Guardias sigue apagado (decisión de Miguel Ángel, 28/11/2026); Salidas lo activó él el 29/11/2026.
+ * Para abrir uno en el centro, poner aquí true.
  */
-const SALIDAS_Y_GUARDIAS_EN_EL_CENTRO = false;
-const salidasYGuardiasDisponibles = ES_ENTORNO_PRUEBAS || SALIDAS_Y_GUARDIAS_EN_EL_CENTRO;
+const SALIDAS_EN_EL_CENTRO = true;
+const GUARDIAS_EN_EL_CENTRO = false;
 
 export type IdModulo = 'convivencia' | 'salidas' | 'guardias' | 'panel';
 
@@ -38,14 +39,14 @@ export const MODULOS: Modulo[] = [
     nombre: 'Salidas al baño',
     descripcion: 'Autorizar y registrar las salidas del alumnado durante las clases.',
     icono: DoorOpen,
-    disponible: salidasYGuardiasDisponibles,
+    disponible: ES_ENTORNO_PRUEBAS || SALIDAS_EN_EL_CENTRO,
   },
   {
     id: 'guardias',
     nombre: 'Guardias',
     descripcion: 'Ausencias del profesorado y cobertura de guardias.',
     icono: CalendarClock,
-    disponible: salidasYGuardiasDisponibles,
+    disponible: ES_ENTORNO_PRUEBAS || GUARDIAS_EN_EL_CENTRO,
   },
   {
     id: 'panel',
