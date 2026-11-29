@@ -172,3 +172,10 @@ creada; guía del día https://claude.ai/artifact/DJKHDFNPNnmwUYndTv5v1C; págin
 - [x] Al pasar a producción (acordado el 19/11/2026, NO antes): quitar el botón "Vaciar alumnos y partes" y el
       recuadro "Infraestructura Google Drive & ETL de Ingesta" (`EtlImportView`); en Copias de seguridad dejar solo
       el botón "Descargar copia completa".
+
+### Después del paso al centro
+- [x] 28/11: lector del PDF de Séneca con el formato real del centro (casillas de dos líneas, «GUARD»/«GR_», ciclos FRI/CAL); en el centro.
+- [x] 29/11: Salidas al baño se activó un momento en el centro y se volvió a apagar (sigue con Guardias en «Próximamente»).
+- [x] 29/11: Panel → Horarios: «Ver el horario de un docente» (tabla semanal, imprimible solo ella; sustitutos ven el
+      del titular y el titular de baja dice quién lo cubre). Tabla compartida con «Mi horario» en `src/nucleo/horario/TablaHorario.tsx`.
+      En PRUEBAS; pendiente su visto bueno para el centro. Puede que pida ponerlo también en otro sitio.

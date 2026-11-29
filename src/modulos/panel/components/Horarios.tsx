@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { FileUp, Save, UserPlus, X } from 'lucide-react';
 import { llamarApi, GRUPOS, etiquetaGrupo, nombreCompleto, nombreDeSeneca, conHorarioEfectivo, type DocentePanel, type FilaHorario, type HorarioPendiente, type Sustitucion } from '../api';
 import Sustituciones from './Sustituciones';
+import VerHorario from './VerHorario';
 import { AuthService } from '../../convivencia/services/authService';
 import { buscarDocente, grupoAutomatico, interpretarPagina, tipoGuardia, type PaginaHorario } from '../../../nucleo/seneca/horarioSeneca';
 
@@ -45,6 +46,7 @@ export default function Horarios({ profesores, horarios, pendientes, sustitucion
           </ul>
         </section>
       )}
+      <VerHorario docentes={[...docentes].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))} horarios={horarios} sustituciones={sustituciones} />
       <Sustituciones profesores={profesores} sustituciones={sustituciones} avisar={avisar} alCambiar={alGuardar} />
       <section className="bg-white border border-slate-200 rounded-2xl p-4 text-sm space-y-2">
         <h2 className="text-sm font-bold">Estado</h2>
