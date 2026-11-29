@@ -130,6 +130,10 @@ más adelante `proyectoIntranet/PRODUCCION/`). Siempre en Mi unidad, mismo propi
 - [x] Reloj de pruebas (28/11/2026, Salidas 1.5.0 y Guardias 1.5.0): simular día y hora desde la web, solo en PRUEBAS
       (ver `docs/servidor-unico.md`).
 - [ ] Pegar Salidas.gs 1.5.0 y Guardias.gs 1.5.0 en API_Intranet_PRUEBAS y publicar nueva versión (Miguel Ángel).
+- [x] Guardias 1.6.0 (29/11/2026): en "Día" cada docente ve solo sus guardias y sus franjas del cuadrante; Jefatura y
+      Dirección lo ven todo e imprimen el parte. Filtrado en el servidor (`dia_`) y en la web.
+- [x] Aviso a Dirección cuando hay más grupos que docentes de guardia (29/11/2026, solo web): lo asigna a mano.
+- [ ] Pegar Guardias.gs 1.6.0 en API_Intranet_PRUEBAS y publicar nueva versión (Miguel Ángel). Producción solo con su sí.
 - [x] Pruebas antes de producción (20/11/2026, `pruebas/preproduccion/`, `npm run test:preproduccion`): seguridad (44),
       acceso (34), concurrencia (40 docentes a la vez), volumen (un curso de 750 alumnos y 5.000 partes: 3,8 MB),
       resistencia (archivo estropeado, pestañas borradas, peticiones raras) y accesibilidad con axe-core en móvil y
@@ -179,3 +183,13 @@ creada; guía del día https://claude.ai/artifact/DJKHDFNPNnmwUYndTv5v1C; págin
 - [x] 29/11: Panel → Horarios: «Ver el horario de un docente» (tabla semanal, imprimible solo ella; sustitutos ven el
       del titular y el titular de baja dice quién lo cubre). Tabla compartida con «Mi horario» en `src/nucleo/horario/TablaHorario.tsx`.
       En PRUEBAS; pendiente su visto bueno para el centro. Puede que pida ponerlo también en otro sitio.
+- [x] 29/11: revisión completa de lo que está en producción (informe https://claude.ai/artifact/YMZ13ayaNiaVe6j2XpvzaC).
+      Arreglos en PRUEBAS (`pruebas/revision_29nov.test.mts`): código de primer acceso; partes tramitados solo los cambia
+      Jefatura (decisión de Miguel Ángel) y el servidor revisa los partes nuevos; Salidas y Guardias apagados también en el
+      servidor del centro (`src/config/modulosCentro.ts`, `MODULO_APAGADO`); entrar sin esperar turno y aviso `OCUPADO`;
+      cambiar la contraseña cierra otras sesiones; 8 caracteres para las nuevas. Pendiente: pegar Intranet.gs en PRUEBAS,
+      probarlo y, con su sí, pasarlo al centro (web + Intranet.gs de producción, nueva versión).
+- [x] 29/11: el expediente de sanción solo se abre a quien está a 0 puntos: se quita el botón «Nuevo expediente» y se abre solo desde la lista roja (alumnado a 0 puntos sin expediente) o el aviso de la portada. Una conducta muy grave lleva antes un parte con los puntos necesarios (decisión de Miguel Ángel).
+- [x] 29/11: «Mi perfil» (nombre, apellidos, departamento, tutoría y contraseña) y «Cerrar sesión» pasan a la franja de la intranet, en la portada y en cualquier apartado; Convivencia ya no tiene los suyos. Se guarda con la acción nueva `guardarMiPerfil` del servidor central (solo los datos del propio docente; la tutoría solo si está libre). Cada docente puede asignarse una tutoría libre y Jefatura también desde Panel → Profesorado (decisión de Miguel Ángel). Requiere nueva versión del servidor.
+- [x] 29/11: Guardias (prueba en pantalla con el centro ficticio): el aviso rojo de Jefatura contaba como «de guardia» a un docente que ese día está ausente («1 grupo sin profesor y 1 de guardia. Queda sin cubrir…»). Ahora no lo cuenta y en «Profesorado de guardia» (y en el parte impreso) sale «(ausente)». El reparto del servidor ya lo hacía bien.
+- [x] 29/11: Guardias 1.7.0: un docente de guardia ya no ve ni puede coger los grupos sin cubrir; los asigna siempre Dirección/Jefatura (decisión de Miguel Ángel). Hay que pegar el Guardias.gs nuevo.

@@ -18,10 +18,23 @@ Módulo de la intranet para ausencias del profesorado y cobertura de guardias. D
   - Hora de otro grupo: quien menos guardias lleva en total; si empatan, quien más conflictivos ha cubierto.
   - Último desempate: orden alfabético del correo. Si solo hay uno libre, va él ("salvo que no quede otra").
   - El recuento de Jefatura muestra la columna "En grupos conflictivos".
-- **Cambios:** Jefatura puede cambiar quién cubre; un docente de guardia a esa hora puede coger una sin cubrir.
+- **Cambios:** solo Jefatura/Dirección cambia quién cubre y asigna los grupos sin cubrir; un docente no puede cogerlos (29/11/2026, Guardias 1.7.0).
 - **Registro:** quien cubre (o Jefatura) la marca como hecha y anota incidencias.
 - **Recuento:** guardias por docente desde el 1 de septiembre (empieza de cero cada curso).
 - **Guardias de recreo:** solo se ven en el cuadrante del día; no se asignan.
+- **Cada docente ve solo lo suyo (1.6.0, 29/11/2026, petición de Miguel Ángel):** en "Día" un docente ve solo las
+  guardias que le tocan y las horas de su propia ausencia ("Su ausencia"); no ve los grupos sin cubrir. Del cuadrante solo ve sus franjas de guardia (también la de
+  recreo) con los compañeros que comparten esa franja. Jefatura/Dirección sigue viéndolo todo e imprime el parte diario
+  para la sala de profesores. Lo filtra el servidor (`dia_`); la web filtra también por si el servidor es anterior.
+  La vista se recarga sola cada minuto, así que si a media mañana alguien comunica o amplía una ausencia, la guardia
+  nueva aparece sin hacer nada.
+- **Más grupos que docentes de guardia (29/11/2026):** el reparto nunca pone a nadie en dos grupos a la vez; lo que no
+  cabe queda "sin cubrir" y lo resuelve Dirección a mano. Para que no se le pase: aviso rojo al entrar en el módulo
+  ("Hoy hay N grupos sin cubrir"), recuadro en "Día" por hora (cuántos grupos sin profesor, cuántos de guardia y qué
+  grupos quedan), aviso al registrar una ausencia que deja horas sin cubrir, y en "Cambiar quién la cubre" se indica
+  quién está libre y quién "ya cubre" otro grupo a esa hora. Asignar a mano sí permite dar dos grupos a un docente.
+  El parte del día no se puede imprimir mientras quede un grupo sin cubrir (botón desactivado y, si se imprime con el
+  navegador, sale solo un aviso). Si no hay nadie de guardia, se puede asignar a "Otro docente" del claustro.
 - **Privacidad de la cobertura (20/11/2026):** el docente que registra su ausencia no sabe quién cubre sus horas ni si
   alguna ha quedado sin cubrir (ni al registrarla, ni en "Mis ausencias", ni en el día: ve "Su ausencia"). Solo
   Jefatura/Dirección lo ve. Lo controla el servidor (`registrarAusencia_` y `vistaGuardia_`, marca `propia`).
