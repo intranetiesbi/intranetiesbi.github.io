@@ -80,6 +80,7 @@ import { AvisoGuardado } from './components/AvisoGuardado';
 import { InformeCambioVersion } from './components/InformeCambioVersion';
 import { TutoriaView } from './components/TutoriaView';
 import { SancionesView } from './components/SancionesView';
+import { TRAMITES_SANCION } from './data/sancionesArt37';
 import { EVENTO_SESION_CADUCADA } from './services/apiService';
 import { EVENTO_PERFIL_INTRANET } from '../../nucleo/MenuUsuario';
 import { guardarCola, hayCambiosSinSubir, contarCambiosSinSubir } from './services/colaPendiente';
@@ -164,6 +165,8 @@ export default function App() {
   const [securityModalOpen, setSecurityModalOpen] = useState<boolean>(false);
   const [manualModalOpen, setManualModalOpen] = useState<boolean>(false);
   const [expulsionBannerDismissed, setExpulsionBannerDismissed] = useState<boolean>(false);
+  // Aviso: lista de los expedientes que solo esperan guardarse en Séneca (se despliega al pulsar el número)
+  const [verListaSeneca, setVerListaSeneca] = useState<boolean>(false);
   const [carnetInitialFilterEstado, setCarnetInitialFilterEstado] = useState<string>('TODOS');
   const [carnetFocusedAlumnoId, setCarnetFocusedAlumnoId] = useState<string | null>(null);
   const [inactivityWarningSeconds, setInactivityWarningSeconds] = useState<number | null>(null);
@@ -332,6 +335,11 @@ export default function App() {
       .map(e => ({ exp: e, alumno: alumnoMap.get(e.id_alumno) }))
       .filter((x): x is { exp: ExpedienteSancion; alumno: Alumno } => !!x.alumno && x.alumno.estado !== 'BAJA');
   }, [expedientes, alumnoMap]);
+  // Los que solo tienen pendiente guardarlo en Séneca se cuentan, sin nombres (decisión de Miguel Ángel, 05/12/2026)
+  const soloFaltaSeneca = (e: ExpedienteSancion) =>
+    TRAMITES_SANCION.every((t) => t.clave === 'guardado_seneca' ? !e.tramites?.[t.clave]?.hecho : !!e.tramites?.[t.clave]?.hecho);
+  const expedientesPendientesSeneca = expedientesSinCompletar.filter(({ exp }) => soloFaltaSeneca(exp));
+  const expedientesConTramites = expedientesSinCompletar.filter(({ exp }) => !soloFaltaSeneca(exp));
 
   // Aviso de partes nuevos en la tutoría (lo visto se guarda en el servidor, por tutor/a)
   const grupoTutoria = currentUser?.tutor_de_grupo || '';
@@ -592,10 +600,10 @@ export default function App() {
                   </button>
                 </span>
               ))}{alumnosConCeroPuntos.length > 0 && '. '}
-              {expedientesSinCompletar.length > 0 && (
+              {expedientesConTramites.length > 0 && (
                 <>
-                  {expedientesSinCompletar.length} expediente(s) de sanción sin completar:{' '}
-                  {expedientesSinCompletar.map(({ exp, alumno }, idx) => (
+                  {expedientesConTramites.length} expediente(s) de sanción sin completar:{' '}
+                  {expedientesConTramites.map(({ exp, alumno }, idx) => (
                     <span key={exp.id_expediente}>
                       {idx > 0 && ', '}
                       <button
@@ -608,6 +616,40 @@ export default function App() {
                       </button>
                     </span>
                   ))}.{' '}
+                </>
+              )}
+              {expedientesPendientesSeneca.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setVerListaSeneca((v) => !v)}
+                    aria-expanded={verListaSeneca}
+                    className="underline font-bold text-amber-200 hover:text-white cursor-pointer"
+                    title={verListaSeneca ? 'Ocultar la lista' : 'Ver la lista'}
+                  >
+                    {expedientesPendientesSeneca.length === 1
+                      ? '1 expediente pendiente solo de guardar en Séneca'
+                      : `${expedientesPendientesSeneca.length} expedientes pendientes solo de guardar en Séneca`}
+                    {verListaSeneca ? ' ▲' : ' ▼'}
+                  </button>
+                  {verListaSeneca && (
+                    <>
+                      {': '}
+                      {expedientesPendientesSeneca.map(({ exp, alumno }, idx) => (
+                        <span key={exp.id_expediente}>
+                          {idx > 0 && ', '}
+                          <button
+                            type="button"
+                            onClick={() => { setExpedienteResaltado(exp.id_expediente); setCurrentView('sanciones'); }}
+                            className="underline font-bold text-amber-200 hover:text-white cursor-pointer"
+                            title="Ir al expediente en Sanciones"
+                          >
+                            {alumno.nombre} {alumno.apellidos} ({alumno.grupo})
+                          </button>
+                        </span>
+                      ))}
+                    </>
+                  )}.{' '}
                 </>
               )}
               (Recordatorio: la app no impone expulsiones automáticas).
@@ -708,6 +750,10 @@ export default function App() {
               setExpedienteResaltado(id);
               setCurrentView('sanciones');
             }}
+            onNuevoExpediente={(idAlumno) => {
+              setSancionParaAlumno(idAlumno);
+              setCurrentView('sanciones');
+            }}
             onSelectAlumnoForParte={(idAlumno) => {
               setAlumnoParaParte(idAlumno);
               setCurrentView('imponer');
@@ -733,6 +779,11 @@ export default function App() {
             onAbrirParaAlumnoAtendido={() => setSancionParaAlumno(null)}
             resaltarExpediente={expedienteResaltado}
             onResaltarExpedienteAtendido={() => setExpedienteResaltado(null)}
+            onVerHistorial={(idAlumno) => {
+              setCarnetInitialFilterEstado('TODOS');
+              setCarnetFocusedAlumnoId(idAlumno);
+              setCurrentView('carnet');
+            }}
             onDataChanged={() => {
               refreshAllData();
               notifyLocalSync();
@@ -778,6 +829,7 @@ export default function App() {
             sanciones={sanciones}
             alumnos={alumnos}
             currentUser={currentUser}
+            expedientes={expedientes}
             onUpdatePACStatus={handleUpdatePACStatus}
           />
         )}
