@@ -250,3 +250,5 @@ creada; guía del día https://claude.ai/artifact/DJKHDFNPNnmwUYndTv5v1C; págin
       el servidor único. En PRUEBAS; Salidas sigue apagado en el centro.
 - [x] 07/12/2026: Salidas al baño y Guardias ENCENDIDOS en el centro (`src/config/modulosCentro.ts` a `true`; web +
       Intranet.gs de producción con `MODULOS_ACTIVOS = { salidas: true, guardias: true }`, nueva versión). Decisión de Miguel Ángel.
+- [x] 07/12/2026: Guardias y Salidas ya no tienen su propio botón «Cerrar sesión» (está en la franja de la intranet).
+      En Salidas solo sale si el módulo entra con su propia contraseña (sin acceso único). Solo web. Decisión de Miguel Ángel.
