@@ -248,3 +248,5 @@ creada; guía del día https://claude.ai/artifact/DJKHDFNPNnmwUYndTv5v1C; págin
       Salidas 1.5.2: el aviso de segunda salida y las tarjetas de «Fuera del aula» dicen quién autorizó con nombre y
       primer apellido, no con el correo (petición de Miguel Ángel); en Profesorado, «los cambios llegan al momento» con
       el servidor único. En PRUEBAS; Salidas sigue apagado en el centro.
+- [x] 07/12/2026: Salidas al baño y Guardias ENCENDIDOS en el centro (`src/config/modulosCentro.ts` a `true`; web +
+      Intranet.gs de producción con `MODULOS_ACTIVOS = { salidas: true, guardias: true }`, nueva versión). Decisión de Miguel Ángel.
