@@ -81,11 +81,11 @@ ok('...y queda anotado quién lo borró', db().audit_logs.some((l: any) => l.ent
 guardarDoc(tAdmin, (d) => { d.deleted_sanciones = ['rv-1']; }, []);
 ok('Jefatura sí puede borrar un parte tramitado', !db().sanciones.some((x: any) => x.id_sancion === 'rv-1'));
 
-console.log('== 4. Salidas y Guardias apagados también en el servidor del centro');
+console.log('== 4. Salidas y Guardias: mismo interruptor en web y servidor');
 const gen = (entorno: string) => execSync(`npx tsx -e "import('./src/modulos/convivencia/services/appsScriptServidor.ts').then(m=>process.stdout.write(m.generarServidorAppsScript().match(/var MODULOS_ACTIVOS = [^;]*;/)[0]))"`,
   { env: { ...process.env, VITE_ENTORNO: entorno }, encoding: 'utf8' });
 ok('PRUEBAS: los dos encendidos', gen('PRUEBAS') === 'var MODULOS_ACTIVOS = { salidas: true, guardias: true };', gen('PRUEBAS'));
-ok('centro: los dos apagados (como en la portada)', gen('PRODUCCION') === 'var MODULOS_ACTIVOS = { salidas: false, guardias: false };', gen('PRODUCCION'));
+ok('centro: los dos encendidos (como en la portada, desde el 07/12/2026)', gen('PRODUCCION') === 'var MODULOS_ACTIVOS = { salidas: true, guardias: true };', gen('PRODUCCION'));
 
 console.log('== 5. «Mi perfil» desde la franja de la intranet');
 const tLucia = post({ accion: 'login', email: CUENTAS.lucia, clave: 'Lucia2026' }).token;
