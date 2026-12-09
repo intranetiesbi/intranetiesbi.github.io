@@ -259,3 +259,4 @@ creada; guía del día https://claude.ai/artifact/DJKHDFNPNnmwUYndTv5v1C; págin
 - [x] 07/12/2026: Guardias y Salidas ya no tienen su propio botón «Cerrar sesión» (está en la franja de la intranet).
       En Salidas solo sale si el módulo entra con su propia contraseña (sin acceso único). Tampoco repiten el nombre del docente (misma regla). Solo web. Decisión de Miguel Ángel.
 - [x] 07/12/2026: Salidas sin pestaña «Profesorado» con el servidor único (se gestiona en el Panel). Solo web. Decisión de Miguel Ángel.
+- [x] 09/12/2026: Convivencia → Carnet de puntos: el desplegable de grupos y el de la ficha del alumno incluyen 1º y 2º de FP Básica (faltaban). Solo web. Probado en PRUEBAS (PR 42).
