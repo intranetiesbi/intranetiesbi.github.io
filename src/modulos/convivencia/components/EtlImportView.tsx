@@ -39,15 +39,18 @@ import { StorageService, normalizarNombreComparacion } from '../services/storage
 import { AuthService } from '../services/authService';
 import { GoogleDriveSyncService } from '../services/googleDriveSyncService';
 import ResumenImportacionSeneca from './ResumenImportacionSeneca';
+import AvisoGruposImportacion from './AvisoGruposImportacion';
 import { 
   parsearArchivoODSoExcel, 
   parsearProfesoresODSoExcel,
   separarApellidosYNombre, 
-  normalizarGrupoEducativo, 
+  reconocerGrupoEducativo,
+  revisarGruposImportacion,
   AlumnoImportRow,
   ProfesorImportRow 
 } from '../services/odsImportService';
 import { CUENTA_DRIVE, CARPETA_DRIVE_ID, ARCHIVO_DB_DRIVE, PREFIJO_BACKUP, NOMBRE_UNIDAD_DRIVE, ES_ENTORNO_PRUEBAS } from '../config/entorno';
+import { etiquetaDeGrupo } from '../../../nucleo/grupos';
 
 interface EtlImportViewProps {
   currentUser: Profesor;
@@ -104,6 +107,12 @@ export const EtlImportView: React.FC<EtlImportViewProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [odsLoadedRows, activeImportTab, importStatus]
   );
+  // Grupos del archivo que no son del centro (se detiene la importación) y grupos del centro sin alumnado
+  const revisionGrupos = useMemo(
+    () => (activeImportTab === 'alumnos' && odsLoadedRows && odsLoadedRows.length > 0 ? revisarGruposImportacion(odsLoadedRows) : null),
+    [odsLoadedRows, activeImportTab]
+  );
+  const hayGruposDesconocidos = !!revisionGrupos && revisionGrupos.desconocidos.length > 0;
   const [bajasMarcadas, setBajasMarcadas] = useState<Set<string>>(new Set());
   useEffect(() => {
     if (!vistaPreviaSeneca) { setBajasMarcadas(new Set()); return; }
@@ -297,6 +306,7 @@ El Amrani Youssef,4º ESO D`;
   };
 
   const handleRunImport = () => {
+    if (hayGruposDesconocidos) return;
     const n = contarRegistrosAImportar();
     const tipo = activeImportTab === 'alumnos'
       ? (n === 1 ? 'alumno/a' : 'alumnos/as')
@@ -344,12 +354,23 @@ El Amrani Youssef,4º ESO D`;
               const parts = lines[i].split(separator).map(s => s.trim().replace(/^["']|["']$/g, ''));
               if (parts.length >= 2) {
                 const parsed = separarApellidosYNombre(parts[0]);
+                const grupo = reconocerGrupoEducativo(parts[1]);
                 filas.push({
                   nombre: parsed.nombre || 'Sin nombre',
                   apellidos: parsed.apellidos,
-                  grupo: normalizarGrupoEducativo(parts[1])
+                  grupo: grupo || '1ESO_A',
+                  ...(grupo ? {} : { grupoNoReconocido: parts[1] || '(vacío)' }),
                 });
               }
+            }
+
+            const desconocidos = revisarGruposImportacion(filas).desconocidos;
+            if (desconocidos.length) {
+              setImportStatus({
+                success: false,
+                errores: desconocidos.map((d) => `El curso «${d.texto}» (${d.alumnos} ${d.alumnos === 1 ? 'alumno' : 'alumnos'}) no es ningún grupo del centro. Corríjalo o pida que se añada el grupo. No se ha importado nada.`),
+              });
+              return;
             }
 
             const result = StorageService.importarAlumnosDesdeFilas(filas, currentUser.email);
@@ -969,7 +990,7 @@ El Amrani Youssef,4º ESO D`;
             }`}
           >
             <GraduationCap className="w-4 h-4 text-sky-600" />
-            <span>Alumnado (Formato .ODS 2 Columnas)</span>
+            <span>Importar alumnado (archivo de Séneca)</span>
           </button>
           )}
 
@@ -990,7 +1011,7 @@ El Amrani Youssef,4º ESO D`;
             }`}
           >
             <Upload className="w-4 h-4 text-sky-600" />
-            <span>Importación CSV Claustro</span>
+            <span>Importar profesorado (CSV)</span>
           </button>
           )}
 
@@ -1011,7 +1032,7 @@ El Amrani Youssef,4º ESO D`;
             }`}
           >
             <Users className="w-4 h-4 text-sky-600" />
-            <span>Gestión del Claustro ({profesores.length})</span>
+            <span>Profesorado ({profesores.length})</span>
           </button>
           )}
 
@@ -1032,7 +1053,7 @@ El Amrani Youssef,4º ESO D`;
             }`}
           >
             <Table className="w-4 h-4 text-sky-600" />
-            <span>Censo y Bajas de Alumnos ({alumnos.length})</span>
+            <span>Alumnado ({alumnos.length})</span>
           </button>
           )}
 
@@ -1065,7 +1086,7 @@ El Amrani Youssef,4º ESO D`;
               <div>
                 <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
                   <Users className="w-4 h-4 text-sky-700" />
-                  <span>Gestión del Claustro: Bajas y Altas de Profesores</span>
+                  <span>Profesorado: altas y bajas</span>
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Gestiona el personal docente activo en el IES Blas Infante. Puedes dar de baja a los profesores que no continúan en el centro manteniendo intacta toda la trazabilidad de sus partes pasados.
@@ -1081,7 +1102,7 @@ El Amrani Youssef,4º ESO D`;
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer shrink-0"
               >
                 <Plus className="w-4 h-4" />
-                <span>+ Alta de Docente</span>
+                <span>Alta de docente</span>
               </button>
             </div>
 
@@ -1229,7 +1250,7 @@ El Amrani Youssef,4º ESO D`;
                             )}
                             {prof.tutor_de_grupo && (
                               <div className="text-[10px] text-slate-500 mt-0.5 font-semibold">
-                                Tutor/a: {LISTA_GRUPOS_OFICIALES.find(g => g.codigo === prof.tutor_de_grupo)?.etiqueta || prof.tutor_de_grupo}
+                                Tutor/a: {etiquetaDeGrupo(prof.tutor_de_grupo)}
                                 {prof.tutoria_asignada_por === 'DOCENTE' && (
                                   <span className="ml-1 text-amber-700" title="El propio docente se ha asignado esta tutoría en su perfil. Revísela y cámbiela si no es correcta.">
                                     (indicada por el docente)
@@ -1723,7 +1744,7 @@ El Amrani Youssef,4º ESO D`;
               <div>
                 <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
                   <Table className="w-4 h-4 text-sky-700" />
-                  <span>Censo de Alumnos y Gestión de Bajas Escolares</span>
+                  <span>Alumnado: altas, cambios y bajas</span>
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Gestiona el censo del IES Blas Infante. Dar de baja a un alumno/a lo retira de los selectores activos de nuevos partes y del aula, pero preserva íntegramente su historial disciplinario previo y trazabilidad legal.
@@ -1744,8 +1765,8 @@ El Amrani Youssef,4º ESO D`;
                   <Sparkles className="w-4 h-4 text-amber-300" />
                   <span>
                     {duplicadosDetectados.length > 0 
-                      ? `Depurar Duplicados (${duplicadosDetectados.length} detectados)` 
-                      : 'Depurar Duplicados'}
+                      ? `Revisar duplicados (${duplicadosDetectados.length})` 
+                      : 'Revisar duplicados'}
                   </span>
                 </button>
 
@@ -1758,7 +1779,7 @@ El Amrani Youssef,4º ESO D`;
                   className="inline-flex items-center gap-1.5 px-4 py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer shadow-xs"
                 >
                   <Plus className="w-4 h-4" />
-                  <span>Alta Manual Alumno/a</span>
+                  <span>Alta de alumno/a</span>
                 </button>
               </div>
             </div>
@@ -1899,7 +1920,7 @@ El Amrani Youssef,4º ESO D`;
                           <td className="p-3 font-semibold text-slate-900">
                             {alm.apellidos}, {alm.nombre}
                           </td>
-                          <td className="p-3 font-mono font-bold text-sky-900">{alm.grupo}</td>
+                          <td className="p-3 font-bold text-sky-900 whitespace-nowrap">{etiquetaDeGrupo(alm.grupo)}</td>
                           <td className="p-3 font-mono text-[11px] text-slate-600">{alm.nie || 'Sin NIE'}</td>
                           <td className="p-3">
                             <span className={`font-mono text-xs font-bold px-2 py-0.5 rounded ${
@@ -1994,7 +2015,7 @@ El Amrani Youssef,4º ESO D`;
 
                   <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-950 space-y-1">
                     <p className="font-semibold">
-                      ¿Deseas dar de baja a {alumnoABajarETL.nombre} {alumnoABajarETL.apellidos} ({alumnoABajarETL.grupo})?
+                      ¿Deseas dar de baja a {alumnoABajarETL.nombre} {alumnoABajarETL.apellidos} ({etiquetaDeGrupo(alumnoABajarETL.grupo)})?
                     </p>
                     <p className="text-[11px] text-rose-800">
                       El alumno dejará de figurar en el censo activo del aula y en los selectores para nuevos partes. Las sanciones pasadas y trazabilidad se mantienen intactas.
@@ -2585,7 +2606,9 @@ El Amrani Youssef,4º ESO D`;
                         <td className="p-2 text-slate-400">{idx + 1}</td>
                         <td className="p-2 font-bold text-slate-800">{row.apellidos}</td>
                         <td className="p-2 text-slate-700">{row.nombre}</td>
-                        <td className="p-2 text-sky-800 font-bold">{row.grupo}</td>
+                        <td className="p-2 text-sky-800 font-bold">
+                          {row.grupoNoReconocido ? <span className="text-rose-700">No reconocido: «{row.grupoNoReconocido}»</span> : etiquetaDeGrupo(row.grupo)}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -2596,7 +2619,8 @@ El Amrani Youssef,4º ESO D`;
                   Mostrando primeros 15 alumnos de {odsLoadedRows.length}...
                 </p>
               )}
-              {vistaPreviaSeneca && !importStatus?.success && (
+              {revisionGrupos && !importStatus?.success && <AvisoGruposImportacion revision={revisionGrupos} />}
+              {vistaPreviaSeneca && !importStatus?.success && !hayGruposDesconocidos && (
                 <ResumenImportacionSeneca vista={vistaPreviaSeneca} marcados={bajasMarcadas} setMarcados={setBajasMarcadas} />
               )}
             </div>
@@ -2690,10 +2714,11 @@ El Amrani Youssef,4º ESO D`;
 
             <button
               onClick={handleRunImport}
-              disabled={(!csvContent.trim() && (!odsLoadedRows || odsLoadedRows.length === 0) && (!odsLoadedProfesores || odsLoadedProfesores.length === 0))}
+              disabled={hayGruposDesconocidos || (!csvContent.trim() && (!odsLoadedRows || odsLoadedRows.length === 0) && (!odsLoadedProfesores || odsLoadedProfesores.length === 0))}
+              title={hayGruposDesconocidos ? 'Hay cursos que no son ningún grupo del centro: corríjalos antes de importar' : undefined}
               className="px-5 py-2.5 bg-sky-700 hover:bg-sky-800 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-xs cursor-pointer"
             >
-              Ejecutar Transformación & Ingesta (ETL)
+              Importar
             </button>
           </div>
 
@@ -2714,7 +2739,7 @@ El Amrani Youssef,4º ESO D`;
                 )}
                 <span>
                   {importStatus.success
-                    ? 'Proceso de Ingesta Completado Exitosamente'
+                    ? 'Importación terminada'
                     : 'Fallo al procesar el archivo'}
                 </span>
               </div>
@@ -2767,7 +2792,7 @@ El Amrani Youssef,4º ESO D`;
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-sky-700" />
             <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-              Trazabilidad y Registro de Auditoría de Ingestas
+              Registro de cambios
             </h3>
           </div>
           <span className="text-[11px] font-mono text-slate-500">
@@ -2783,7 +2808,7 @@ El Amrani Youssef,4º ESO D`;
                 <th className="p-2.5">Usuario @g.educaand.es</th>
                 <th className="p-2.5">Operación</th>
                 <th className="p-2.5">Entidad</th>
-                <th className="p-2.5">Detalles de Ingesta</th>
+                <th className="p-2.5">Detalle</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">

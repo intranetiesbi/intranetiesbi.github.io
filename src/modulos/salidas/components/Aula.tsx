@@ -54,9 +54,10 @@ export default function Aula({ usuario, avisar }: Props) {
 
   const ahora = Date.now() + desfase.current;
   const { franja, cupo, activas } = estado;
+  const normas = estado.normas || { jornada: 'de 08:30 a 15:00', recreo: '11:30 a 12:00', recomendadas: '3ª y 5ª', restringidas: '1ª y 4ª' };
   const lleno = activas.length >= cupo.global;
   const porEdificio = cupo.edificio
-    ? (['A', 'B'] as const).map((ed) => ({ ed, n: activas.filter((s) => edificioDe(s.grupo) === ed).length }))
+    ? (['A', 'B'] as const).map((ed) => ({ ed, n: activas.filter((s) => (s.edificio || edificioDe(s.grupo)) === ed).length }))
     : [];
   const q = normalizar(buscar);
   const alumnos = estado.alumnos.filter((a) => !q || normalizar(a.apellidos + ' ' + a.nombre).includes(q));
@@ -97,13 +98,16 @@ export default function Aula({ usuario, avisar }: Props) {
           <div>
             <ChipFranja franja={franja} />
             <p className="text-xs text-slate-500 mt-1.5">
-              {franja.bloque === 'RECREO' ? 'De 11:30 a 12:00' :
-                franja.bloque === 'FUERA' ? 'Lunes a viernes, de 08:30 a 15:00' :
+              {franja.bloque === 'RECREO' ? 'De ' + (normas.recreo || '11:30 a 12:00') :
+                franja.bloque === 'FUERA' ? 'Lunes a viernes, ' + (normas.jornada || 'de 08:30 a 15:00') :
                   (franja.bloque === 'BLOCK_1' ? 'Bloque 1' : 'Bloque 2') + ' · de ' + franja.desde + ' a ' + franja.hasta +
                   ' · máximo 1 salida por alumno en el tramo'}
             </p>
             {franja.bloque !== 'FUERA' && (
-              <p className="text-xs text-slate-500 mt-0.5">Horas recomendadas: 3ª y 5ª. A 1ª y 4ª no se sale, salvo excepción del profesor.</p>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {normas.recomendadas ? 'Horas recomendadas: ' + normas.recomendadas + '. ' : ''}
+                {normas.restringidas ? 'A ' + normas.restringidas + ' no se sale, salvo excepción del profesor.' : ''}
+              </p>
             )}
           </div>
         </div>
@@ -112,7 +116,7 @@ export default function Aula({ usuario, avisar }: Props) {
             {porEdificio.map(({ ed, n }) => {
               const max = cupo.edificio!;
               const completo = n >= max;
-              const suyo = estado.grupo && edificioDe(estado.grupo) === ed;
+              const suyo = estado.grupo && (estado.edificio || edificioDe(estado.grupo)) === ed;
               return (
                 <div key={ed} className="text-center" aria-label={'Fuera en el edificio ' + ed + ': ' + n + ' de ' + max}>
                   <div className={'text-3xl font-extrabold tabular-nums leading-none ' + (completo ? 'text-red-600' : 'text-slate-900')}>{n}/{max}</div>
@@ -165,7 +169,7 @@ export default function Aula({ usuario, avisar }: Props) {
                     </span>
                   </div>
                   <div className="text-xs text-slate-500 break-words">
-                    {etiquetaGrupo(s.grupo)} (edif. {edificioDe(s.grupo)}) · salió a las {s.hora} · {s.docente_corto || s.docente_nombre || s.docente}{s.excepcional ? ' · excepcional' : ''}
+                    {etiquetaGrupo(s.grupo)} (edif. {(s.edificio || edificioDe(s.grupo))}) · salió a las {s.hora} · {s.docente_corto || s.docente_nombre || s.docente}{s.excepcional ? ' · excepcional' : ''}
                   </div>
                   <div className="flex gap-2">
                     <button onClick={() => regreso(s)} disabled={ocupado === s.exit_id}

@@ -261,3 +261,54 @@ creada; guía del día https://claude.ai/artifact/DJKHDFNPNnmwUYndTv5v1C; págin
 - [x] 07/12/2026: Salidas sin pestaña «Profesorado» con el servidor único (se gestiona en el Panel). Solo web. Decisión de Miguel Ángel.
 - [x] 09/12/2026: Convivencia → Carnet de puntos: el desplegable de grupos y el de la ficha del alumno incluyen 1º y 2º de FP Básica (faltaban). Solo web. Probado en PRUEBAS (PR 42).
 - [x] 16/12/2026: Convivencia → Estadísticas → memoria PDF: los trimestres usan las fechas del cuadrante de guardias (Panel → Horarios) si son del curso; si no, Sep-Dic / Ene-Mar / Abr-Jun (antes diciembre contaba en el 2º). Solo web. Probado en PRUEBAS (PR 43).
+- [x] 07/12: Guardias y Salidas ya no tienen su propio botón «Cerrar sesión» (sobraba: está en la franja de la intranet,
+      petición de Miguel Ángel). En Salidas solo vuelve a salir si el módulo entra con su propia contraseña (sin acceso
+      único). Tampoco repiten el nombre del docente (07/12, misma regla). Solo web.
+- [x] 07/12: Salidas ya no muestra la pestaña «Profesorado» con el servidor único (solo era un aviso y una lista de
+      consulta; todo se gestiona en el Panel). Sigue con el servidor propio de Salidas. Solo web. Decisión de Miguel Ángel.
+- [x] 09/12: Convivencia → Carnet de puntos: el desplegable de grupos (y el de la ficha para cambiar de grupo a un
+      alumno) no ofrecía 1º ni 2º de FP Básica: solo pintaba Ciclos, ESO y Bachillerato, y la FPB tiene su propia
+      etapa. Añadido el apartado «FP Básica». Solo web.
+- [x] 16/12: Convivencia → Estadísticas → Descargar PDF (Memoria): diciembre contaba en el 2º trimestre (reparto
+      por meses heredado de la app de convivencia: Sep-Nov / Dic-Mar / Abr-Jun). Ahora usa las fechas de inicio de
+      trimestre del cuadrante de guardias (Panel → Horarios) si son del curso de la memoria; si no, Sep-Dic / Ene-Mar /
+      Abr-Jun. Los recuadros muestran las fechas reales. `utils/trimestres.ts`, prueba `memoria_trimestres`. Solo web.
+- [x] 17/12: Panel → Alumnado → importar de Séneca: si un curso del archivo no es ningún grupo del centro (grupo nuevo
+      como «1º ESO E», errata…) ya no se mete al alumno en otro grupo sin avisar (antes caía en 1º ESO A u otro): aviso
+      rojo con el texto, cuántos alumnos y ejemplos, y no deja importar hasta corregirlo. Aviso ámbar con los grupos del
+      centro que no traen alumnado (quizá ya no existen). Petición de Miguel Ángel. `reconocerGrupoEducativo` y
+      `revisarGruposImportacion` (odsImportService), prueba `grupos_importacion`. Solo web.
+- [x] 17/12: **Panel → Grupos** (objetivo de Miguel Ángel: «que todo se pueda controlar desde el panel de control, sin
+      necesidad de que intervenga Claude»; fase 1). Los grupos del centro ya no son una lista fija del programa: se
+      añaden (etapa, curso, letra), se renombran, se retiran (solo sin alumnado; nunca se borran) y se marca su edificio
+      de Salidas y si es conflictivo en Guardias, además de otros nombres con que llegan en Séneca. Sin lista guardada
+      se usan los de siempre (`GRUPOS_POR_DEFECTO` en `src/nucleo/grupos.ts`). Servidor central: clave
+      `grupos_centro` (en `CLAVES_SERVIDOR`), acción `guardarGrupos` (solo panel, auditoría, error GRUPO_CON_ALUMNOS),
+      `panelLeer` devuelve grupos y alumnado por grupo, `datosParaModulo` manda `grupos` a Salidas 1.6.0 (edificio) y
+      Guardias 1.12.0 (conflictivos). Importar alumnado, lector de Séneca, carnet (ESO), ROF (FPB/ciclos) y etiquetas
+      leen la lista del Panel. Prueba `grupos_centro` (en `test:acceso`). Hace falta pegar Intranet.gs, Salidas.gs y
+      Guardias.gs + nueva versión. Pendiente (propuesto): fase 2 horario del centro y normas de Salidas en el Panel;
+      fase 3 encender/apagar módulos desde el Panel.
+      Arreglo (aviso de Miguel Ángel): un grupo nuevo salía al final de las listas; ahora va junto a los de su etapa y
+      curso (1º ESO E detrás de 1º ESO D) en Convivencia, Panel y Horarios (`ordenarGrupos`). Solo web.
+- [x] 17/12: **Panel → Horario y normas** (fase 2 de «todo desde el panel»). Horas de clase (6) y recreo, y normas de
+      Salidas: qué se permite en cada hora (recomendada / con motivo / no se sale salvo excepción), máximo fuera por
+      edificio y por grupo, minutos para volver. Sin guardar nunca, las de siempre (`NORMAS_POR_DEFECTO` en
+      `src/nucleo/jornada.ts`). Servidor central: clave `normas_centro` (en `CLAVES_SERVIDOR`), acción
+      `guardarNormasCentro` (solo panel, comprueba las horas, auditoría), `panelLeer` y `datosParaModulo` las mandan.
+      Salidas 1.7.0 (`normasSalidas_`) arma las franjas, bloques, cupos y mensajes con ellas. El Excel de guardias de
+      Dirección usa estas horas si una fila no trae la hora. No cambian: horarios del PDF de Séneca (traen sus horas) ni
+      los tramos de los partes de Convivencia (texto guardado). Prueba `normas_centro` (en `test:acceso`). Hace falta
+      pegar Intranet.gs y Salidas.gs (+ Guardias.gs igual) y nueva versión.
+- [x] 17/12: **Panel → Módulos** (fase 3): casillas para encender y apagar Salidas y Guardias sin tocar el programa.
+      Apagado = «Próximamente» en la portada y el servidor responde MODULO_APAGADO; los datos se conservan. Se guarda en la
+      propiedad del script `MODULOS_CENTRO` (se lee sin abrir la base de datos en cada petición de los módulos;
+      `estadoModulos`, acción `guardarModulos`, auditoría); sin guardar nunca, `MODULOS_ACTIVOS` (src/config/modulosCentro.ts).
+      La web lo recibe en `perfilIntranet` (`modulos`) y con los datos (`modulos_centro`). Prueba `modulos_centro`.
+      Hace falta pegar Intranet.gs y nueva versión.
+- [x] 17/12: **Revisión completa del Panel** (petición de Miguel Ángel antes de pasarlo al centro). Arreglos: Permisos
+      muestra las sustituciones en la columna Horario (el sustituto ya no sale «Sin horario»); Alumnado enseña el
+      nombre del grupo (1º ESO A), no el código; títulos en lenguaje claro (Importar alumnado/profesorado, Registro de
+      cambios, Revisar duplicados, Alta de docente…); el registro de permisos ya no guarda texto técnico; Curso escolar
+      avisa de que se borra también el Excel de guardias y de que grupos, horario y normas y módulos se mantienen;
+      descripción del Panel en la portada al día. Intranet.gs cambia (texto del registro de permisos).
