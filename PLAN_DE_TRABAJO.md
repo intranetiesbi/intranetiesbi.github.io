@@ -261,3 +261,21 @@ creada; guía del día https://claude.ai/artifact/DJKHDFNPNnmwUYndTv5v1C; págin
 - [x] 07/12/2026: Salidas sin pestaña «Profesorado» con el servidor único (se gestiona en el Panel). Solo web. Decisión de Miguel Ángel.
 - [x] 09/12/2026: Convivencia → Carnet de puntos: el desplegable de grupos y el de la ficha del alumno incluyen 1º y 2º de FP Básica (faltaban). Solo web. Probado en PRUEBAS (PR 42).
 - [x] 16/12/2026: Convivencia → Estadísticas → memoria PDF: los trimestres usan las fechas del cuadrante de guardias (Panel → Horarios) si son del curso; si no, Sep-Dic / Ene-Mar / Abr-Jun (antes diciembre contaba en el 2º). Solo web. Probado en PRUEBAS (PR 43).
+- [x] 07/12: Guardias y Salidas ya no tienen su propio botón «Cerrar sesión» (sobraba: está en la franja de la intranet,
+      petición de Miguel Ángel). En Salidas solo vuelve a salir si el módulo entra con su propia contraseña (sin acceso
+      único). Tampoco repiten el nombre del docente (07/12, misma regla). Solo web.
+- [x] 07/12: Salidas ya no muestra la pestaña «Profesorado» con el servidor único (solo era un aviso y una lista de
+      consulta; todo se gestiona en el Panel). Sigue con el servidor propio de Salidas. Solo web. Decisión de Miguel Ángel.
+- [x] 09/12: Convivencia → Carnet de puntos: el desplegable de grupos (y el de la ficha para cambiar de grupo a un
+      alumno) no ofrecía 1º ni 2º de FP Básica: solo pintaba Ciclos, ESO y Bachillerato, y la FPB tiene su propia
+      etapa. Añadido el apartado «FP Básica». Solo web.
+- [x] 16/12: Convivencia → Estadísticas → Descargar PDF (Memoria): diciembre contaba en el 2º trimestre (reparto
+      por meses heredado de la app de convivencia: Sep-Nov / Dic-Mar / Abr-Jun). Ahora usa las fechas de inicio de
+      trimestre del cuadrante de guardias (Panel → Horarios) si son del curso de la memoria; si no, Sep-Dic / Ene-Mar /
+      Abr-Jun. Los recuadros muestran las fechas reales. `utils/trimestres.ts`, prueba `memoria_trimestres`. Solo web.
+- [x] 17/12: Panel → Alumnado → importar de Séneca: si un curso del archivo no es ningún grupo del centro (grupo nuevo
+      como «1º ESO E», errata…) ya no se mete al alumno en otro grupo sin avisar (antes caía en 1º ESO A u otro): aviso
+      rojo con el texto, cuántos alumnos y ejemplos, y no deja importar hasta corregirlo. Aviso ámbar con los grupos del
+      centro que no traen alumnado (quizá ya no existen). Petición de Miguel Ángel. `reconocerGrupoEducativo` y
+      `revisarGruposImportacion` (odsImportService), prueba `grupos_importacion`. Añadir o quitar un grupo sigue
+      siendo un cambio del programa (`LISTA_GRUPOS_OFICIALES`). Solo web.
